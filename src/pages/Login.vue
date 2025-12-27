@@ -38,7 +38,12 @@ async function onSubmit() {
 
     ElMessage.success('登录成功')
     
-    const target = userType === 'teacher' ? '/teacher/home' : '/student/home'
+    const target =
+      userType === 'teacher'
+        ? '/teacher/home'
+        : userType === 'admin'
+        ? '/admin/home'
+        : '/student/home'
     console.log('Redirecting to:', target)
     
     await router.replace(target)

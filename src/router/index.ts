@@ -40,6 +40,21 @@ const router = createRouter({
         { path: 'discussions', component: () => import('@/pages/TeacherDiscussions.vue'), meta: { title: '讨论区' } },
       ],
     },
+    {
+      path: '/admin',
+      component: () => import('@/layouts/AdminLayout.vue'),
+      meta: { role: 'admin' },
+      children: [
+        { path: '', redirect: '/admin/home' },
+        { path: 'home', component: () => import('@/pages/AdminHome.vue'), meta: { title: '管理员首页' } },
+        { path: 'users', component: () => import('@/pages/AdminUsers.vue'), meta: { title: '用户管理' } },
+        { path: 'teacher-review', component: () => import('@/pages/AdminTeacherReview.vue'), meta: { title: '教师审核' } },
+        { path: 'course-review', component: () => import('@/pages/AdminCourseReview.vue'), meta: { title: '课程审核' } },
+        { path: 'settings', component: () => import('@/pages/AdminSettings.vue'), meta: { title: '系统设置' } },
+        { path: 'data', component: () => import('@/pages/AdminData.vue'), meta: { title: '数据维护' } },
+        { path: 'reports', component: () => import('@/pages/AdminReports.vue'), meta: { title: '统计报表' } },
+      ],
+    },
     { path: '/:pathMatch(.*)*', redirect: '/login' },
   ],
 })
@@ -103,7 +118,7 @@ router.beforeEach(async (to, from) => {
   if (role && userType && role !== userType) {
     console.log('[Router Guard] Role mismatch. User:', userType, 'Required:', role)
     // Prevent infinite redirect loops
-    const target = userType === 'teacher' ? '/teacher/home' : '/student/home'
+    const target = userType === 'teacher' ? '/teacher/home' : userType === 'admin' ? '/admin/home' : '/student/home'
     if (to.path === target) {
       console.log('[Router Guard] Already at target, allowing.')
       return true
@@ -112,8 +127,8 @@ router.beforeEach(async (to, from) => {
     return { path: target }
   }
 
-  if (to.path === '/' || to.path === '/student' || to.path === '/teacher') {
-    const target = userType === 'teacher' ? '/teacher/home' : '/student/home'
+  if (to.path === '/' || to.path === '/student' || to.path === '/teacher' || to.path === '/admin') {
+    const target = userType === 'teacher' ? '/teacher/home' : userType === 'admin' ? '/admin/home' : '/student/home'
     console.log('[Router Guard] Root/Base path hit, redirecting to:', target)
     return { path: target }
   }
