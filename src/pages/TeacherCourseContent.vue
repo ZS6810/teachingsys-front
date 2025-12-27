@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getChaptersByCourseId, createChapter, updateChapter, deleteChapter, createCourseMaterial, deleteCourseMaterial, getCourseMaterialsByChapterId } from '@/api/api'
 import { uploadCourseMaterial } from '@/api/fileUpload'
@@ -17,21 +17,76 @@ const materialDialog = ref(false)
 const currentChapter = ref<Partial<Chapter>>({})
 const currentMaterial = ref<Partial<CourseMaterial>>({})
 
+const parentOptions = computed(() => {
+  const options: { id: number; label: string }[] = []
+  
+  function traverse(nodes: any[], depth = 0) {
+    for (const node of nodes) {
+      // Don't include the chapter currently being edited
+      if (currentChapter.value.id && node.id === currentChapter.value.id) continue
+      
+      // Add current node to options
+      options.push({ 
+        id: node.id, 
+        label: '　'.repeat(depth) + node.chapterName 
+      })
+      
+      // Traverse children if any
+      if (node.children && node.children.length) {
+        traverse(node.children, depth + 1)
+      }
+    }
+  }
+  
+  traverse(chapters.value)
+  return options
+})
+
+function buildChapterTree(flatChapters: any[]) {
+  const map = new Map<number, any>()
+  const roots: any[] = []
+
+  // Initialize map
+  flatChapters.forEach(c => {
+    if (c.id) {
+      map.set(c.id, { ...c, materials: [], children: [] })
+    }
+  })
+
+  // Build tree
+  flatChapters.forEach(c => {
+    if (c.id) {
+      const node = map.get(c.id)
+      if (c.parent && c.parent.id && map.has(c.parent.id)) {
+        map.get(c.parent.id).children.push(node)
+      } else {
+        if (!c.parent || !c.parent.id) {
+           roots.push(node)
+        } else if (!map.has(c.parent.id)) {
+            roots.push(node)
+        }
+      }
+    }
+  })
+
+  return { roots, map }
+}
+
 async function load() {
   loading.value = true
   try {
     const res = await getChaptersByCourseId(courseId)
-    chapters.value = res.map(c => ({ ...c, materials: [] }))
+    const { roots, map } = buildChapterTree(res)
+    chapters.value = roots
     
-    // Load materials for each chapter
-    for (const c of chapters.value) {
-      if (c.id) {
-        try {
-          c.materials = await getCourseMaterialsByChapterId(c.id)
-        } catch {
-          c.materials = []
-        }
-      }
+    // Load materials for all chapters
+    for (const [id, node] of map.entries()) {
+       try {
+          const materials = await getCourseMaterialsByChapterId(id)
+          node.materials = materials
+       } catch {
+          node.materials = []
+       }
     }
   } catch (e) {
     ElMessage.error('加载失败')
@@ -119,27 +174,66 @@ onMounted(load)
     </div>
 
     <div v-loading="loading">
-      <div v-for="c in chapters" :key="c.id" style="border:1px solid #e2e8f0;border-radius:8px;margin-bottom:16px;padding:16px">
+      <!-- Recursive component or simple nested loop for 2 levels? Let's use el-tree or recursive rendering if possible.
+           Since Element Plus table/tree is complex, let's just custom render for now to keep style consistent.
+           We'll support 2 levels for now as per requirement implication (Parent -> Child). 
+      -->
+      <div v-for="c in chapters" :key="c.id" style="border:1px solid #e2e8f0;border-radius:8px;margin-bottom:16px;padding:16px;background:white">
+        <!-- Parent Chapter Header -->
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <div style="font-weight:600;font-size:16px">{{ c.chapterName }}</div>
+          <div style="font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px">
+            <el-tag size="small" effect="plain">章</el-tag>
+            {{ c.chapterName }}
+          </div>
           <div>
             <el-button size="small" @click="openMaterialDialog(c.id)">添加资料</el-button>
             <el-button size="small" @click="openChapterDialog(c)">编辑</el-button>
             <el-button size="small" type="danger" @click="removeChapter(c.id)">删除</el-button>
           </div>
         </div>
-        <div style="color:#64748b;font-size:14px;margin-bottom:12px">{{ c.description }}</div>
+        <div v-if="c.description" style="color:#64748b;font-size:14px;margin-bottom:12px">{{ c.description }}</div>
         
-        <div v-if="c.materials && c.materials.length">
-          <div v-for="m in c.materials" :key="m.id" style="display:flex;align-items:center;justify-content:space-between;padding:8px;background:#f8fafc;border-radius:4px;margin-bottom:4px">
+        <!-- Parent Chapter Materials -->
+        <div v-if="c.materials && c.materials.length" style="margin-bottom:16px;padding-left:16px;border-left:2px solid #e2e8f0">
+           <div v-for="m in c.materials" :key="m.id" style="display:flex;align-items:center;justify-content:space-between;padding:8px;background:#f8fafc;border-radius:4px;margin-bottom:4px">
             <div style="display:flex;align-items:center;gap:8px">
-              <el-tag size="small">{{ m.materialType }}</el-tag>
+              <el-tag size="small" type="info">{{ m.materialType }}</el-tag>
               <a :href="m.fileUrl" target="_blank" style="color:#2563eb;text-decoration:none">{{ m.materialName }}</a>
             </div>
             <el-button link type="danger" size="small" @click="removeMaterial(m.id)">删除</el-button>
           </div>
         </div>
-        <div v-else style="font-size:13px;color:#94a3b8;font-style:italic">暂无资料</div>
+
+        <!-- Children Chapters (Sub-chapters) -->
+        <div v-if="c.children && c.children.length" style="margin-left:24px;margin-top:16px">
+          <div v-for="child in c.children" :key="child.id" style="border:1px dashed #cbd5e1;border-radius:6px;padding:12px;margin-bottom:12px;background:#f8fafc">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <div style="font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px">
+                <el-tag size="small" type="warning" effect="plain">节</el-tag>
+                {{ child.chapterName }}
+              </div>
+              <div>
+                <el-button size="small" @click="openMaterialDialog(child.id)">添加资料</el-button>
+                <el-button size="small" @click="openChapterDialog(child)">编辑</el-button>
+                <el-button size="small" type="danger" @click="removeChapter(child.id)">删除</el-button>
+              </div>
+            </div>
+             <div v-if="child.description" style="color:#64748b;font-size:13px;margin-bottom:8px">{{ child.description }}</div>
+
+             <!-- Child Chapter Materials -->
+             <div v-if="child.materials && child.materials.length">
+                <div v-for="m in child.materials" :key="m.id" style="display:flex;align-items:center;justify-content:space-between;padding:6px;background:white;border-radius:4px;margin-bottom:4px;border:1px solid #f1f5f9">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <el-tag size="small" type="info">{{ m.materialType }}</el-tag>
+                    <a :href="m.fileUrl" target="_blank" style="color:#2563eb;text-decoration:none;font-size:14px">{{ m.materialName }}</a>
+                  </div>
+                  <el-button link type="danger" size="small" @click="removeMaterial(m.id)">删除</el-button>
+                </div>
+             </div>
+             <div v-else style="font-size:12px;color:#94a3b8;font-style:italic">暂无资料</div>
+          </div>
+        </div>
+
       </div>
       <div v-if="!chapters.length" style="text-align:center;color:#94a3b8;padding:32px">暂无章节，请添加</div>
     </div>
@@ -147,6 +241,11 @@ onMounted(load)
     <!-- Chapter Dialog -->
     <el-dialog v-model="chapterDialog" :title="currentChapter.id ? '编辑章节' : '添加章节'">
       <el-form :model="currentChapter" label-width="80px">
+        <el-form-item label="上级章节">
+          <el-select v-model="currentChapter.parentId" placeholder="无（作为顶级章节）" clearable style="width:100%">
+            <el-option v-for="opt in parentOptions" :key="opt.id" :label="opt.label" :value="opt.id" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="标题">
           <el-input v-model="currentChapter.chapterName" />
         </el-form-item>
@@ -154,7 +253,7 @@ onMounted(load)
           <el-input v-model="currentChapter.description" type="textarea" />
         </el-form-item>
         <el-form-item label="排序">
-          <el-input-number v-model="currentChapter.chapterOrder" />
+          <el-input-number v-model="currentChapter.chapterOrder" :min="1" />
         </el-form-item>
       </el-form>
       <template #footer>

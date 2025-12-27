@@ -47,20 +47,43 @@ function downloadFile(url?: string, name?: string) {
 function buildTree(list: Chapter[]) {
   const map = new Map<number, TreeNode>()
   const roots: TreeNode[] = []
+  
+  // Initialize map
   list.forEach((c) => {
-    if (typeof c.id !== 'number') return
-    map.set(c.id, { id: c.id, label: c.chapterName || `章节${c.id}`, children: [] })
+    const id = Number(c.id)
+    if (!id) return
+    map.set(id, { 
+      id: id, 
+      label: c.chapterName || `章节${id}`, 
+      children: [] 
+    })
   })
+
+  // Build tree
   list.forEach((c) => {
-    if (typeof c.id !== 'number') return
-    const node = map.get(c.id)!
-    const pid = c.parent?.id
-    if (typeof pid === 'number' && map.has(pid)) {
-      map.get(pid)!.children.push(node)
+    const id = Number(c.id)
+    if (!id) return
+    const node = map.get(id)!
+    
+    // Check if parent exists and is valid
+    // Handle various possible parent formats: parent object, parentId property, or parent as ID
+    let pId: any = null
+    if (c.parent && typeof c.parent === 'object' && 'id' in c.parent) {
+      pId = c.parent.id
+    } else if ((c as any).parentId) {
+      pId = (c as any).parentId
+    }
+    
+    const parentId = pId ? Number(pId) : null
+    
+    if (parentId && map.has(parentId)) {
+      map.get(parentId)!.children.push(node)
     } else {
+      // If no parent or parent not found, it's a root
       roots.push(node)
     }
   })
+  
   chapterTree.value = roots
 }
 
@@ -113,7 +136,7 @@ function onSelectMaterial(row: CourseMaterial) {
       progressType: 'material',
       videoWatchTime: 0,
       totalVideoTime: 0,
-      lastAccessTime: lastAccessTime
+      lastStudiedTime: lastAccessTime
     })
     ElMessage.success('已记录学习进度')
   } catch (e: any) {

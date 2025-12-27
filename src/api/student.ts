@@ -29,7 +29,10 @@ export async function getMyEnrolledCourses(): Promise<UserCourse[]> {
 
 export async function getChaptersByCourseId(courseId: number): Promise<Chapter[]> {
   const res = await request.get(`/chapters/course/${courseId}`)
-  return Array.isArray(res) ? (res as Chapter[]) : []
+  if (Array.isArray(res)) return res as Chapter[]
+  if ((res as any)?.data && Array.isArray((res as any).data)) return (res as any).data
+  if ((res as any)?.content && Array.isArray((res as any).content)) return (res as any).content
+  return []
 }
 
 export async function getMaterialsByChapterId(chapterId: number): Promise<CourseMaterial[]> {
@@ -91,16 +94,27 @@ export async function createComment(body: { postId: number; content: string; par
   return res as Comment
 }
 
-export async function updateChapterProgress(body: Record<string, unknown>): Promise<LearningProgress> {
+export async function updateChapterProgress(body: Record<string, any>): Promise<LearningProgress> {
   const userId = localStorage.getItem('userId')
-  const payload = { ...body, userId: userId ? Number(userId) : undefined }
+  const payload = {
+    userId: userId ? Number(userId) : undefined,
+    courseId: body.courseId,
+    chapterId: body.chapterId,
+    completionPercentage: body.completionPercentage,
+  }
   const res = await request.post('/learning-progress/chapter', payload)
   return res as LearningProgress
 }
 
-export async function updateMaterialProgress(body: Record<string, unknown>): Promise<LearningProgress> {
+export async function updateMaterialProgress(body: Record<string, any>): Promise<LearningProgress> {
   const userId = localStorage.getItem('userId')
-  const payload = { ...body, userId: userId ? Number(userId) : undefined }
+  const payload = {
+    userId: userId ? Number(userId) : undefined,
+    courseId: body.courseId,
+    materialId: body.materialId,
+    watchTime: body.videoWatchTime ?? 0,
+    totalTime: body.totalVideoTime ?? 0,
+  }
   const res = await request.post('/learning-progress/material', payload)
   return res as LearningProgress
 }

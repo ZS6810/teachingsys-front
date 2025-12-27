@@ -34,7 +34,7 @@ async function load() {
 async function approve(c: Course) {
   if (!c.id) return
   try {
-    await updateCourseStatus(c.id, 'approved')
+    await updateCourseStatus(c.id, 'approved', undefined, c)
     ElMessage.success('已通过审核')
     await load()
   } catch (e: any) {
@@ -45,7 +45,7 @@ async function approve(c: Course) {
 async function publish(c: Course) {
   if (!c.id) return
   try {
-    await updateCourseStatus(c.id, 'published')
+    await updateCourseStatus(c.id, 'published', undefined, c)
     ElMessage.success('已发布')
     await load()
   } catch (e: any) {
@@ -58,7 +58,7 @@ async function reject(c: Course) {
   const reason = await ElMessageBox.prompt('请输入驳回原因', '驳回课程', { inputPlaceholder: '原因', confirmButtonText: '确定', cancelButtonText: '取消' }).catch(() => null)
   if (!reason || typeof reason.value !== 'string') return
   try {
-    await updateCourseStatus(c.id, 'rejected', reason.value)
+    await updateCourseStatus(c.id, 'rejected', reason.value, c)
     ElMessage.success('已驳回')
     await load()
   } catch (e: any) {
@@ -102,6 +102,8 @@ onMounted(load)
       <el-table-column prop="status" label="状态" width="120" />
       <el-table-column label="操作" width="260" fixed="right">
         <template #default="{ row }">
+          <el-button v-if="row.status === 'draft'" type="primary" link @click="publish(row)">强制发布</el-button>
+          <el-button v-if="row.status === 'draft'" type="danger" link @click="reject(row)">删除/驳回</el-button>
           <el-button v-if="row.status === 'pending'" type="primary" link @click="approve(row)">通过</el-button>
           <el-button v-if="row.status === 'approved'" type="success" link @click="publish(row)">发布</el-button>
           <el-button v-if="row.status === 'pending' || row.status === 'approved'" type="danger" link @click="reject(row)">驳回</el-button>

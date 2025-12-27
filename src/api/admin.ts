@@ -86,9 +86,20 @@ export async function getAllCourses(): Promise<ResponseEntityPageCourse> {
   return res as ResponseEntityPageCourse
 }
 
-export async function updateCourseStatus(id: number, status: Course['status'], rejectionReason?: string): Promise<ResponseEntityCourse> {
-  const body: Partial<Course> = { status }
+export async function updateCourseStatus(id: number, status: Course['status'], rejectionReason?: string, existingCourse?: Partial<Course>): Promise<ResponseEntityCourse> {
+  const body: Partial<Course> = existingCourse ? { ...existingCourse } : {}
+  body.status = status
   if (rejectionReason) body.rejectionReason = rejectionReason
+  // Ensure ID is present
+  body.id = id
+  
+  // If existingCourse wasn't provided or lacks essential fields like courseName, 
+  // we might want to fetch it first, but typically the caller should provide it to avoid extra requests.
+  // However, the error 'not-null property references a null or transient value: com.teach.teachingsys.entity.Course.courseName'
+  // strongly suggests the backend expects the full object for a PUT update.
+  // If the caller didn't provide enough data, we should probably fetch it here if we wanted to be robust,
+  // but better to just update the signature and have the caller pass the full object.
+  
   const res = await request.put(`/courses/${id}`, body)
   return res as ResponseEntityCourse
 }
