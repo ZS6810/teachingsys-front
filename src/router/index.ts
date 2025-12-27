@@ -19,6 +19,7 @@ const router = createRouter({
         { path: 'my-courses', component: () => import('@/pages/StudentMyCourses.vue'), meta: { title: '我的课程' } },
         { path: 'learn/:courseId', component: () => import('@/pages/StudentLearn.vue'), meta: { title: '学习课程' } },
         { path: 'assignments', component: () => import('@/pages/StudentAssignments.vue'), meta: { title: '作业与考试' } },
+        { path: 'assignments/:id/take', component: () => import('@/pages/StudentAssignmentTake.vue'), meta: { title: '进行作业' } },
         { path: 'discussions', component: () => import('@/pages/StudentDiscussions.vue'), meta: { title: '讨论区' } },
         { path: 'progress', component: () => import('@/pages/StudentProgress.vue'), meta: { title: '学习进度' } },
       ],

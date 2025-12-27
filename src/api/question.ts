@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { QuestionBank } from '@/types'
+import type { QuestionBank, ChoiceQuestion } from '@/types'
 
 export async function createQuestion(body: QuestionBank): Promise<QuestionBank> {
   const res = await request.post('/question-banks', body)
@@ -12,6 +12,7 @@ export async function getQuestions(): Promise<QuestionBank[]> {
   return Array.isArray(res) ? (res as QuestionBank[]) : (res as any)?.content || []
 }
 
-export async function deleteQuestion(id: number): Promise<void> {
-  await request.delete(`/question-banks/${id}`)
+export async function getChoiceQuestionByQuestionId(questionId: number): Promise<ChoiceQuestion> {
+  const res = await request.get(`/choice-questions/question/${questionId}`)
+  return res as ChoiceQuestion
 }
