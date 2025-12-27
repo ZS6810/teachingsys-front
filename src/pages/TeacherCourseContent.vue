@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getChapters, createChapter, updateChapter, deleteChapter, createCourseMaterial, deleteCourseMaterial } from '@/api/api'
+import { getChaptersByCourseId, createChapter, updateChapter, deleteChapter, createCourseMaterial, deleteCourseMaterial, getCourseMaterialsByChapterId } from '@/api/api'
 import { uploadCourseMaterial } from '@/api/fileUpload'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { Chapter, CourseMaterial } from '@/types'
@@ -9,7 +9,7 @@ import type { Chapter, CourseMaterial } from '@/types'
 const route = useRoute()
 const router = useRouter()
 const courseId = Number(route.params.id)
-const chapters = ref<Chapter[]>([])
+const chapters = ref<(Chapter & { materials?: CourseMaterial[] })[]>([])
 const loading = ref(false)
 
 const chapterDialog = ref(false)
@@ -20,7 +20,19 @@ const currentMaterial = ref<Partial<CourseMaterial>>({})
 async function load() {
   loading.value = true
   try {
-    chapters.value = await getChapters(courseId)
+    const res = await getChaptersByCourseId(courseId)
+    chapters.value = res.map(c => ({ ...c, materials: [] }))
+    
+    // Load materials for each chapter
+    for (const c of chapters.value) {
+      if (c.id) {
+        try {
+          c.materials = await getCourseMaterialsByChapterId(c.id)
+        } catch {
+          c.materials = []
+        }
+      }
+    }
   } catch (e) {
     ElMessage.error('加载失败')
   } finally {
@@ -29,12 +41,12 @@ async function load() {
 }
 
 function openChapterDialog(c?: Chapter) {
-  currentChapter.value = c ? { ...c } : { title: '', description: '', chapterOrder: chapters.value.length + 1 }
+  currentChapter.value = c ? { ...c } : { chapterName: '', description: '', chapterOrder: chapters.value.length + 1 }
   chapterDialog.value = true
 }
 
 async function saveChapter() {
-  if (!currentChapter.value.title) return
+  if (!currentChapter.value.chapterName) return
   try {
     if (currentChapter.value.id) {
       await updateChapter(currentChapter.value.id, currentChapter.value as any)
@@ -58,12 +70,12 @@ async function removeChapter(id?: number) {
 
 function openMaterialDialog(chapterId?: number) {
   if (!chapterId) return
-  currentMaterial.value = { chapter: { id: chapterId }, title: '', type: 'video', url: '' }
+  currentMaterial.value = { chapter: { id: chapterId } as any, materialName: '', materialType: 'video', fileUrl: '' }
   materialDialog.value = true
 }
 
 async function saveMaterial() {
-  if (!currentMaterial.value.title || !currentMaterial.value.url) return ElMessage.warning('请填写完整信息')
+  if (!currentMaterial.value.materialName || !currentMaterial.value.fileUrl) return ElMessage.warning('请填写完整信息')
   try {
     await createCourseMaterial(currentMaterial.value as any)
     materialDialog.value = false
@@ -86,7 +98,7 @@ async function onUploadMaterial(file: any) {
   if (!raw) return
   try {
     const res = await uploadCourseMaterial(raw)
-    currentMaterial.value.url = res.url || Object.values(res)[0]
+    currentMaterial.value.fileUrl = res.url || Object.values(res)[0]
     ElMessage.success('上传成功')
   } catch {
     ElMessage.error('上传失败')
@@ -109,7 +121,7 @@ onMounted(load)
     <div v-loading="loading">
       <div v-for="c in chapters" :key="c.id" style="border:1px solid #e2e8f0;border-radius:8px;margin-bottom:16px;padding:16px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <div style="font-weight:600;font-size:16px">{{ c.title }}</div>
+          <div style="font-weight:600;font-size:16px">{{ c.chapterName }}</div>
           <div>
             <el-button size="small" @click="openMaterialDialog(c.id)">添加资料</el-button>
             <el-button size="small" @click="openChapterDialog(c)">编辑</el-button>
@@ -121,8 +133,8 @@ onMounted(load)
         <div v-if="c.materials && c.materials.length">
           <div v-for="m in c.materials" :key="m.id" style="display:flex;align-items:center;justify-content:space-between;padding:8px;background:#f8fafc;border-radius:4px;margin-bottom:4px">
             <div style="display:flex;align-items:center;gap:8px">
-              <el-tag size="small">{{ m.type }}</el-tag>
-              <a :href="m.url" target="_blank" style="color:#2563eb;text-decoration:none">{{ m.title }}</a>
+              <el-tag size="small">{{ m.materialType }}</el-tag>
+              <a :href="m.fileUrl" target="_blank" style="color:#2563eb;text-decoration:none">{{ m.materialName }}</a>
             </div>
             <el-button link type="danger" size="small" @click="removeMaterial(m.id)">删除</el-button>
           </div>
@@ -136,7 +148,7 @@ onMounted(load)
     <el-dialog v-model="chapterDialog" :title="currentChapter.id ? '编辑章节' : '添加章节'">
       <el-form :model="currentChapter" label-width="80px">
         <el-form-item label="标题">
-          <el-input v-model="currentChapter.title" />
+          <el-input v-model="currentChapter.chapterName" />
         </el-form-item>
         <el-form-item label="描述">
           <el-input v-model="currentChapter.description" type="textarea" />
@@ -155,12 +167,12 @@ onMounted(load)
     <el-dialog v-model="materialDialog" title="添加资料">
       <el-form :model="currentMaterial" label-width="80px">
         <el-form-item label="标题">
-          <el-input v-model="currentMaterial.title" />
+          <el-input v-model="currentMaterial.materialName" />
         </el-form-item>
         <el-form-item label="类型">
-          <el-select v-model="currentMaterial.type">
+          <el-select v-model="currentMaterial.materialType">
             <el-option label="视频" value="video" />
-            <el-option label="文档" value="document" />
+            <el-option label="文档" value="doc" />
             <el-option label="其他" value="other" />
           </el-select>
         </el-form-item>
@@ -171,12 +183,12 @@ onMounted(load)
             :show-file-list="false"
             :on-change="onUploadMaterial"
           >
-            <el-button v-if="!currentMaterial.url">上传文件</el-button>
+            <el-button v-if="!currentMaterial.fileUrl">上传文件</el-button>
             <div v-else style="color:#10b981">已上传</div>
           </el-upload>
         </el-form-item>
         <el-form-item label="链接">
-          <el-input v-model="currentMaterial.url" placeholder="或直接输入链接" />
+          <el-input v-model="currentMaterial.fileUrl" placeholder="或直接输入链接" />
         </el-form-item>
       </el-form>
       <template #footer>

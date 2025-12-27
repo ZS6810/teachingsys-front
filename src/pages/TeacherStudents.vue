@@ -1,176 +1,150 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted } from 'vue'
 import { getCoursesByTeacherId } from '@/api/api'
-import { getAssignmentsByCourseId } from '@/api/assignment'
-import { getEnrolledStudents, getAssignmentSubmissions, gradeSubmission } from '@/api/teacher'
+import { getEnrolledStudents } from '@/api/teacher'
 import { ElMessage } from 'element-plus'
-import type { Course, UserCourse, Assignment, AssignmentSubmission } from '@/types'
+import type { Course, UserCourse } from '@/types'
 
-const courses = ref<Course[]>([])
-const selectedCourseId = ref<number>()
-const activeTab = ref('students')
-const students = ref<UserCourse[]>([])
-const assignments = ref<Assignment[]>([])
-const selectedAssignmentId = ref<number>()
-const submissions = ref<AssignmentSubmission[]>([])
+// 扩展 Course 类型以包含学生列表，方便前端展示
+interface CourseWithStudents extends Course {
+  students?: UserCourse[]
+  studentCount?: number
+  loading?: boolean
+}
+
+const courses = ref<CourseWithStudents[]>([])
 const loading = ref(false)
+const activeNames = ref<string[]>([]) // 控制折叠面板展开
 
-const gradeDialog = ref(false)
-const currentSubmission = ref<AssignmentSubmission>()
-const gradeForm = ref({ score: 0, feedback: '' })
-
-async function loadCourses() {
+async function loadData() {
   const userId = localStorage.getItem('userId')
-  if (!userId) return
-  courses.value = await getCoursesByTeacherId(Number(userId))
-  if (courses.value.length) {
-    selectedCourseId.value = courses.value[0].id
-    loadData()
+  if (!userId) {
+    ElMessage.warning('未找到教师信息，请重新登录')
+    return
   }
-}
 
-function loadData() {
-  if (activeTab.value === 'students') loadStudents()
-  else loadAssignments()
-}
-
-watch(selectedCourseId, loadData)
-watch(activeTab, loadData)
-
-async function loadStudents() {
-  if (!selectedCourseId.value) return
   loading.value = true
   try {
-    students.value = await getEnrolledStudents(selectedCourseId.value)
-  } catch (e) {
-    ElMessage.error('加载学生列表失败')
-  } finally {
-    loading.value = false
-  }
-}
+    // 1. 获取该教师的所有课程
+    const courseList = await getCoursesByTeacherId(Number(userId))
+    
+    // 2. 初始化课程数据结构
+    const coursesWithMeta = courseList.map(c => ({
+      ...c,
+      students: [],
+      studentCount: 0,
+      loading: true
+    }))
+    
+    courses.value = coursesWithMeta
 
-async function loadAssignments() {
-  if (!selectedCourseId.value) return
-  try {
-    assignments.value = await getAssignmentsByCourseId(selectedCourseId.value)
-    if (assignments.value.length) {
-      if (!selectedAssignmentId.value || !assignments.value.find(a => a.id === selectedAssignmentId.value)) {
-        selectedAssignmentId.value = assignments.value[0].id
+    // 3. 并行获取每门课的学生名单 (嵌套逻辑)
+    // 使用 Promise.allSettled 避免某个请求失败导致整体崩溃
+    const promises = coursesWithMeta.map(async (course) => {
+      if (!course.id) return
+      try {
+        const students = await getEnrolledStudents(course.id)
+        course.students = students
+        course.studentCount = students.length
+      } catch (e) {
+        console.error(`Failed to load students for course ${course.id}`, e)
+        course.students = []
+      } finally {
+        course.loading = false
       }
-      loadSubmissions()
-    } else {
-      submissions.value = []
-    }
-  } catch (e) {
-    ElMessage.error('加载作业失败')
-  }
-}
+    })
 
-async function loadSubmissions() {
-  if (!selectedAssignmentId.value) return
-  loading.value = true
-  try {
-    submissions.value = await getAssignmentSubmissions(selectedAssignmentId.value)
-  } catch (e) {
-    ElMessage.error('加载提交记录失败')
+    await Promise.all(promises)
+    
+    // 默认展开第一个有学生的课程
+    if (courses.value.length > 0 && activeNames.value.length === 0) {
+      activeNames.value = [String(courses.value[0].id)]
+    }
+
+  } catch (e: any) {
+    ElMessage.error(e?.message || '加载数据失败')
   } finally {
     loading.value = false
   }
 }
 
-function openGrade(sub: AssignmentSubmission) {
-  currentSubmission.value = sub
-  gradeForm.value = { score: sub.totalScore || 0, feedback: sub.teacherFeedback || '' }
-  gradeDialog.value = true
-}
-
-async function submitGrade() {
-  if (!currentSubmission.value?.id) return
-  try {
-    await gradeSubmission(currentSubmission.value.id, gradeForm.value)
-    gradeDialog.value = false
-    loadSubmissions()
-    ElMessage.success('批改成功')
-  } catch (e) {
-    ElMessage.error('批改失败')
-  }
-}
-
-onMounted(loadCourses)
+onMounted(loadData)
 </script>
 
 <template>
-  <el-card>
-    <div slot="header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <div style="font-size:18px;font-weight:600">学生与成绩管理</div>
-      <el-select v-model="selectedCourseId" placeholder="选择课程" style="width:240px">
-        <el-option v-for="c in courses" :key="c.id" :label="c.courseName" :value="c.id" />
-      </el-select>
+  <el-card shadow="never">
+    <template #header>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:18px;font-weight:600;color:#0f172a">我的学生</div>
+        <el-button type="primary" :loading="loading" @click="loadData">刷新</el-button>
+      </div>
+    </template>
+
+    <div v-if="loading && courses.length === 0" style="padding:20px;text-align:center">
+      <el-skeleton :rows="5" animated />
     </div>
 
-    <el-tabs v-model="activeTab">
-      <el-tab-pane label="学生列表" name="students">
-        <el-table :data="students" v-loading="loading">
-          <el-table-column label="姓名" prop="user.realName">
-            <template #default="{ row }">{{ row.user?.realName || row.user?.username }}</template>
-          </el-table-column>
-          <el-table-column label="学号/用户名" prop="user.username" />
-          <el-table-column label="报名时间" prop="enrolledTime" />
-          <el-table-column label="学习进度">
+    <el-empty v-else-if="courses.length === 0" description="暂无课程" />
+
+    <el-collapse v-else v-model="activeNames">
+      <el-collapse-item v-for="course in courses" :key="course.id" :name="String(course.id)">
+        <template #title>
+          <div style="font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px">
+            <span>{{ course.courseName }}</span>
+            <el-tag size="small" type="info" round effect="plain">
+              {{ course.loading ? '加载中...' : `${course.studentCount} 人报名` }}
+            </el-tag>
+          </div>
+        </template>
+
+        <el-table 
+          :data="course.students" 
+          v-loading="course.loading" 
+          style="width: 100%" 
+          empty-text="暂无学生报名"
+          border
+          stripe
+        >
+          <el-table-column label="姓名" min-width="120">
             <template #default="{ row }">
-              <el-progress :percentage="Number((row.progressRate || 0).toFixed(1))" />
+              <div style="font-weight:500">{{ row.user?.realName || '-' }}</div>
+            </template>
+          </el-table-column>
+          
+          <el-table-column label="用户名" prop="user.username" min-width="120" />
+          
+          <el-table-column label="联系方式" min-width="140">
+            <template #default="{ row }">
+              {{ row.user?.phone || row.user?.email || '-' }}
+            </template>
+          </el-table-column>
+          
+          <el-table-column label="报名时间" prop="createdTime" min-width="160">
+            <template #default="{ row }">
+              {{ row.createdTime || row.enrolledTime || '-' }}
+            </template>
+          </el-table-column>
+
+          <el-table-column label="学习进度" width="180">
+            <template #default="{ row }">
+              <el-progress 
+                :percentage="Number(((row.progressRate || 0) * 100).toFixed(0))" 
+                :status="row.status === 'completed' ? 'success' : ''"
+              />
             </template>
           </el-table-column>
         </el-table>
-      </el-tab-pane>
-
-      <el-tab-pane label="作业批改" name="grading">
-        <div style="margin-bottom:16px">
-          <span style="margin-right:12px">选择作业:</span>
-          <el-select v-model="selectedAssignmentId" @change="loadSubmissions" placeholder="请选择作业">
-            <el-option v-for="a in assignments" :key="a.id" :label="a.title" :value="a.id" />
-          </el-select>
-        </div>
-        
-        <el-table :data="submissions" v-loading="loading">
-          <el-table-column label="学生" prop="student.realName">
-             <template #default="{ row }">{{ row.student?.realName || row.student?.username }}</template>
-          </el-table-column>
-          <el-table-column label="提交时间" prop="submittedTime" />
-          <el-table-column label="状态" prop="status">
-            <template #default="{ row }">
-              <el-tag :type="row.status === 'graded' ? 'success' : 'warning'">
-                {{ row.status === 'graded' ? '已批改' : '待批改' }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="分数" prop="totalScore" />
-          <el-table-column label="操作" width="120">
-            <template #default="{ row }">
-              <el-button link type="primary" @click="openGrade(row)">批改</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-      </el-tab-pane>
-    </el-tabs>
-
-    <el-dialog v-model="gradeDialog" title="作业批改" width="500px">
-      <div style="margin-bottom:16px" v-if="currentSubmission?.submissionData">
-        <div style="font-weight:600;margin-bottom:8px">提交内容:</div>
-        <div style="background:#f8fafc;padding:12px;border-radius:4px;white-space:pre-wrap">{{ currentSubmission.submissionData }}</div>
-      </div>
-      <el-form :model="gradeForm" label-width="60px">
-        <el-form-item label="评分">
-          <el-input-number v-model="gradeForm.score" :min="0" :max="100" />
-        </el-form-item>
-        <el-form-item label="评语">
-          <el-input v-model="gradeForm.feedback" type="textarea" :rows="4" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="gradeDialog = false">取消</el-button>
-        <el-button type="primary" @click="submitGrade">提交成绩</el-button>
-      </template>
-    </el-dialog>
+      </el-collapse-item>
+    </el-collapse>
   </el-card>
 </template>
+
+<style scoped>
+:deep(.el-collapse-item__header) {
+  font-size: 16px;
+  padding-left: 10px;
+}
+:deep(.el-collapse-item__content) {
+  padding-bottom: 10px;
+}
+</style>

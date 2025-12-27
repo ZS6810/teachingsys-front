@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { getCoursesByTeacherId } from '@/api/api'
 import { getAssignmentsByCourseId, createAssignment, updateAssignment, deleteAssignment } from '@/api/assignment'
 import { getAssignmentBanksByAssignmentId, createAssignmentBank, deleteAssignmentBank } from '@/api/assignmentBank'
@@ -7,8 +8,9 @@ import { getQuestions, createQuestion } from '@/api/question'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { Course, Assignment, AssignmentBank, QuestionBank } from '@/types'
 
+const router = useRouter()
 const courses = ref<Course[]>([])
-const selectedCourseId = ref<number>()
+const selectedCourseId = ref<number | ''>('')
 const assignments = ref<Assignment[]>([])
 const loading = ref(false)
 const dialog = ref(false)
@@ -25,17 +27,34 @@ async function loadCourses() {
   const userId = localStorage.getItem('userId')
   if (!userId) return
   courses.value = await getCoursesByTeacherId(Number(userId))
-  if (courses.value.length) {
-    selectedCourseId.value = courses.value[0].id
-    loadAssignments()
-  }
+  // Default to all courses ('')
+  selectedCourseId.value = ''
+  loadAssignments()
 }
 
 async function loadAssignments() {
-  if (!selectedCourseId.value) return
   loading.value = true
   try {
-    assignments.value = await getAssignmentsByCourseId(selectedCourseId.value)
+    if (selectedCourseId.value) {
+      // Load for specific course
+      assignments.value = await getAssignmentsByCourseId(selectedCourseId.value)
+    } else {
+      // Load for all courses
+      const allAssignments: Assignment[] = []
+      for (const course of courses.value) {
+        if (!course.id) continue
+        const courseAssignments = await getAssignmentsByCourseId(course.id)
+        // Manually attach course info if missing (though API might return it)
+        courseAssignments.forEach(a => {
+          if (!a.course) a.course = course
+          // If course object exists but is just ID ref, enhance it? 
+          // Assuming we want display name.
+          if (a.course && !a.course.courseName) a.course.courseName = course.courseName
+        })
+        allAssignments.push(...courseAssignments)
+      }
+      assignments.value = allAssignments
+    }
   } catch (e) {
     ElMessage.error('加载作业失败')
   } finally {
@@ -53,6 +72,7 @@ function openDialog(a?: Assignment) {
 
 async function saveAssignment() {
   if (!currentAssignment.value.title) return ElMessage.warning('请输入标题')
+  if (!selectedCourseId.value) return ElMessage.warning('请先在左上角选择具体的课程，或者在发布页面进行操作')
   try {
     const payload = { ...currentAssignment.value, course: { id: selectedCourseId.value } }
     if (currentAssignment.value.id) {
@@ -136,13 +156,15 @@ onMounted(loadCourses)
       <div style="font-size:18px;font-weight:600">作业与考试管理</div>
       <div style="display:flex;gap:12px">
         <el-select v-model="selectedCourseId" placeholder="选择课程" @change="loadAssignments">
+          <el-option label="全部课程" :value="''" />
           <el-option v-for="c in courses" :key="c.id" :label="c.courseName" :value="c.id" />
         </el-select>
-        <el-button type="primary" @click="openDialog()">创建作业/考试</el-button>
+        <el-button type="primary" @click="router.push('/teacher/assignments/publish')">发布作业/考试</el-button>
       </div>
     </div>
 
     <el-table :data="assignments" v-loading="loading">
+      <el-table-column prop="course.courseName" label="所属课程" min-width="120" sortable />
       <el-table-column prop="title" label="标题" />
       <el-table-column prop="assignmentType" label="类型" width="100">
         <template #default="{ row }">
@@ -178,10 +200,10 @@ onMounted(loadCourses)
           <el-input v-model="currentAssignment.description" type="textarea" />
         </el-form-item>
         <el-form-item label="开始时间">
-          <el-date-picker v-model="currentAssignment.startTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" />
+          <el-date-picker v-model="currentAssignment.startTime" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" />
         </el-form-item>
         <el-form-item label="截止时间">
-          <el-date-picker v-model="currentAssignment.deadline" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" />
+          <el-date-picker v-model="currentAssignment.deadline" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" />
         </el-form-item>
         <el-form-item label="总分">
           <el-input-number v-model="currentAssignment.totalScore" />

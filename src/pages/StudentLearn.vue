@@ -20,6 +20,30 @@ const materials = ref<CourseMaterial[]>([])
 const selectedMaterial = ref<CourseMaterial | null>(null)
 const marking = ref(false)
 
+function formatUrl(url?: string) {
+  if (!url) return ''
+  if (url.startsWith('http') || url.startsWith('//')) return url
+  // Replace backslashes with forward slashes for Windows paths compatibility
+  let cleanUrl = url.replace(/\\/g, '/')
+  // Ensure it starts with / if it's a relative path
+  if (!cleanUrl.startsWith('/')) {
+    cleanUrl = '/' + cleanUrl
+  }
+  return cleanUrl
+}
+
+function downloadFile(url?: string, name?: string) {
+  if (!url) return
+  const finalUrl = formatUrl(url)
+  const link = document.createElement('a')
+  link.href = finalUrl
+  link.target = '_blank'
+  link.download = name || finalUrl.split('/').pop() || 'download'
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+}
+
 function buildTree(list: Chapter[]) {
   const map = new Map<number, TreeNode>()
   const roots: TreeNode[] = []
@@ -69,10 +93,16 @@ function onSelectMaterial(row: CourseMaterial) {
   selectedMaterial.value = row
 }
 
-async function markCompleted() {
+          async function markCompleted() {
   if (!selectedMaterial.value?.id || !selectedChapterId.value) return
   if (marking.value) return
   marking.value = true
+  
+  // Format current time as YYYY-MM-DDTHH:mm:ss
+  const now = new Date()
+  const pad = (n: number) => n.toString().padStart(2, '0')
+  const lastAccessTime = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+
   try {
     await updateMaterialProgress({
       courseId: courseId.value,
@@ -80,6 +110,10 @@ async function markCompleted() {
       materialId: selectedMaterial.value.id,
       status: 'completed',
       completionPercentage: 100,
+      progressType: 'material',
+      videoWatchTime: 0,
+      totalVideoTime: 0,
+      lastAccessTime: lastAccessTime
     })
     ElMessage.success('已记录学习进度')
   } catch (e: any) {
@@ -134,7 +168,7 @@ onMounted(load)
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
                 <div style="font-weight:700;color:#0f172a">{{ selectedMaterial.materialName || '-' }}</div>
                 <div style="display:flex;gap:8px">
-                  <el-button size="small" @click="selectedMaterial.fileUrl && window.open(selectedMaterial.fileUrl, '_blank')">
+                  <el-button size="small" @click="selectedMaterial.fileUrl && window.open(formatUrl(selectedMaterial.fileUrl), '_blank')">
                     新窗口打开
                   </el-button>
                   <el-button size="small" type="primary" :loading="marking" @click="markCompleted">标记已学完</el-button>
@@ -142,12 +176,12 @@ onMounted(load)
               </div>
 
               <div v-if="selectedMaterial.materialType === 'video' && selectedMaterial.fileUrl" style="border-radius:12px;overflow:hidden;background:#000">
-                <video :src="selectedMaterial.fileUrl" controls style="width:100%;height:380px;object-fit:contain" />
+                <video :src="formatUrl(selectedMaterial.fileUrl)" controls style="width:100%;height:380px;object-fit:contain" />
               </div>
               <el-card v-else style="border-radius:12px">
                 <div style="display:flex;align-items:center;justify-content:space-between">
                   <div style="color:#64748b">该类型暂不内嵌预览，可直接打开或下载</div>
-                  <el-button type="primary" link @click="selectedMaterial.fileUrl && (location.href = selectedMaterial.fileUrl)">下载</el-button>
+                  <el-button type="primary" link @click="downloadFile(selectedMaterial.fileUrl, selectedMaterial.materialName)">下载</el-button>
                 </div>
               </el-card>
             </template>

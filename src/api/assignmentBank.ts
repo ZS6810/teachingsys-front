@@ -17,3 +17,7 @@ export async function getAssignmentBanksByAssignmentId(assignmentId: number): Pr
   return res as ListAssignmentBank[]
 }
 
+export async function deleteAssignmentBank(id: number): Promise<void> {
+  await request.delete(`/assignment-banks/${id}`)
+}
+
