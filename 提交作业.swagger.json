@@ -1,0 +1,886 @@
+{
+  "info": {
+    "title": "默认模块",
+    "description": "",
+    "version": "1.0.0"
+  },
+  "tags": [
+    {
+      "name": "AssignmentSubmissionController"
+    }
+  ],
+  "paths": {
+    "/api/assignment-submissions": {
+      "post": {
+        "summary": "create",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AssignmentSubmissionController"
+        ],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/AssignmentSubmission",
+              "description": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/ResponseEntityAssignmentSubmission"
+            }
+          }
+        },
+        "security": [],
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      },
+      "get": {
+        "summary": "getAll",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AssignmentSubmissionController"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/ResponseEntityPageAssignmentSubmission"
+            }
+          }
+        },
+        "security": [],
+        "produces": [
+          "application/json"
+        ]
+      }
+    },
+    "/api/assignment-submissions/{id}": {
+      "get": {
+        "summary": "getById",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AssignmentSubmissionController"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/ResponseEntityAssignmentSubmission"
+            }
+          }
+        },
+        "security": [],
+        "produces": [
+          "application/json"
+        ]
+      },
+      "put": {
+        "summary": "update",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AssignmentSubmissionController"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "$ref": "#/definitions/AssignmentSubmission",
+              "description": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/ResponseEntityAssignmentSubmission"
+            }
+          }
+        },
+        "security": [],
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ]
+      },
+      "delete": {
+        "summary": "delete",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AssignmentSubmissionController"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object",
+              "properties": {}
+            }
+          }
+        },
+        "security": [],
+        "produces": [
+          "application/json"
+        ]
+      }
+    },
+    "/api/assignment-submissions/assignment/{assignmentId}": {
+      "get": {
+        "summary": "getByAssignmentId",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AssignmentSubmissionController"
+        ],
+        "parameters": [
+          {
+            "name": "assignmentId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ListAssignmentSubmission"
+              }
+            }
+          }
+        },
+        "security": [],
+        "produces": [
+          "application/json"
+        ]
+      }
+    },
+    "/api/assignment-submissions/user/{userId}": {
+      "get": {
+        "summary": "getByUserId",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AssignmentSubmissionController"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ListAssignmentSubmission"
+              }
+            }
+          }
+        },
+        "security": [],
+        "produces": [
+          "application/json"
+        ]
+      }
+    },
+    "/api/assignment-submissions/assignment/{assignmentId}/user/{userId}/attempt/{attemptNumber}": {
+      "get": {
+        "summary": "getByAssignmentAndUserAndAttempt",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AssignmentSubmissionController"
+        ],
+        "parameters": [
+          {
+            "name": "assignmentId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "attemptNumber",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/ResponseEntityAssignmentSubmission"
+            }
+          }
+        },
+        "security": [],
+        "produces": [
+          "application/json"
+        ]
+      }
+    }
+  },
+  "security": [],
+  "swagger": "2.0",
+  "definitions": {
+    "User": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "",
+          "format": "int64"
+        },
+        "username": {
+          "type": "string",
+          "description": ""
+        },
+        "password": {
+          "type": "string",
+          "description": ""
+        },
+        "email": {
+          "type": "string",
+          "description": ""
+        },
+        "realName": {
+          "type": "string",
+          "description": ""
+        },
+        "phone": {
+          "type": "string",
+          "description": ""
+        },
+        "avatar": {
+          "type": "string",
+          "description": ""
+        },
+        "userType": {
+          "type": "string",
+          "description": "",
+          "enum": [
+            "student",
+            "teacher",
+            "admin"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "description": "",
+          "enum": [
+            "active",
+            "inactive",
+            "pending"
+          ],
+          "default": "UserStatus.active"
+        },
+        "qualificationProof": {
+          "type": "string",
+          "description": ""
+        },
+        "lastLoginTime": {
+          "type": "string",
+          "description": ""
+        },
+        "createdTime": {
+          "type": "string",
+          "description": ""
+        },
+        "updatedTime": {
+          "type": "string",
+          "description": ""
+        }
+      }
+    },
+    "Course": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "",
+          "format": "int64"
+        },
+        "teacher": {
+          "$ref": "#/definitions/User",
+          "description": ""
+        },
+        "teacherName": {
+          "type": "string",
+          "description": ""
+        },
+        "teacherAvatar": {
+          "type": "string",
+          "description": ""
+        },
+        "courseName": {
+          "type": "string",
+          "description": ""
+        },
+        "description": {
+          "type": "string",
+          "description": ""
+        },
+        "price": {
+          "type": "number",
+          "description": "",
+          "default": "public static final BigDecimal ZERO;"
+        },
+        "category": {
+          "type": "string",
+          "description": ""
+        },
+        "coverImage": {
+          "type": "string",
+          "description": ""
+        },
+        "status": {
+          "type": "string",
+          "description": "",
+          "enum": [
+            "draft",
+            "pending",
+            "approved",
+            "rejected",
+            "published"
+          ],
+          "default": "CourseStatus.draft"
+        },
+        "level": {
+          "type": "string",
+          "description": "",
+          "enum": [
+            "beginner",
+            "intermediate",
+            "advanced"
+          ]
+        },
+        "totalStudents": {
+          "type": "integer",
+          "description": "",
+          "default": 0
+        },
+        "averageRating": {
+          "type": "number",
+          "description": "",
+          "default": "public static final BigDecimal ZERO;"
+        },
+        "reviewCount": {
+          "type": "integer",
+          "description": "",
+          "default": 0
+        },
+        "statsUpdatedTime": {
+          "type": "string",
+          "description": ""
+        },
+        "approvalTime": {
+          "type": "string",
+          "description": ""
+        },
+        "rejectionReason": {
+          "type": "string",
+          "description": ""
+        },
+        "createdTime": {
+          "type": "string",
+          "description": ""
+        },
+        "updatedTime": {
+          "type": "string",
+          "description": ""
+        }
+      }
+    },
+    "Sort": {
+      "type": "object",
+      "properties": {
+        "direction": {
+          "type": "string",
+          "description": "",
+          "enum": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "property": {
+          "type": "string",
+          "description": ""
+        },
+        "ignoreCase": {
+          "type": "boolean",
+          "description": ""
+        },
+        "nullHandling": {
+          "type": "string",
+          "description": "",
+          "enum": [
+            "NATIVE",
+            "NULLS_FIRST",
+            "NULLS_LAST"
+          ]
+        },
+        "ascending": {
+          "type": "boolean"
+        },
+        "descending": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Pageable": {
+      "type": "object",
+      "properties": {
+        "paged": {
+          "type": "boolean"
+        },
+        "unpaged": {
+          "type": "boolean"
+        },
+        "pageNumber": {
+          "type": "integer"
+        },
+        "pageSize": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "sort": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Sort",
+            "description": "org.springframework.data.domain.Sort"
+          }
+        }
+      }
+    },
+    "Assignment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "",
+          "format": "int64"
+        },
+        "course": {
+          "$ref": "#/definitions/Course",
+          "description": ""
+        },
+        "title": {
+          "type": "string",
+          "description": ""
+        },
+        "description": {
+          "type": "string",
+          "description": ""
+        },
+        "assignmentType": {
+          "type": "string",
+          "description": "",
+          "enum": [
+            "homework",
+            "exam"
+          ]
+        },
+        "startTime": {
+          "type": "string",
+          "description": ""
+        },
+        "deadline": {
+          "type": "string",
+          "description": ""
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "",
+          "default": "BigDecimal.valueOf(100.00)"
+        },
+        "passingScore": {
+          "type": "number",
+          "description": "",
+          "default": "BigDecimal.valueOf(60.00)"
+        },
+        "timeLimit": {
+          "type": "integer",
+          "description": ""
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "description": "",
+          "default": 1
+        },
+        "submissionCount": {
+          "type": "integer",
+          "description": "",
+          "default": 0
+        },
+        "gradedCount": {
+          "type": "integer",
+          "description": "",
+          "default": 0
+        },
+        "averageScore": {
+          "type": "number",
+          "description": "",
+          "default": "public static final BigDecimal ZERO;"
+        },
+        "highestScore": {
+          "type": "number",
+          "description": "",
+          "default": "public static final BigDecimal ZERO;"
+        },
+        "lowestScore": {
+          "type": "number",
+          "description": "",
+          "default": "public static final BigDecimal ZERO;"
+        },
+        "statsUpdatedTime": {
+          "type": "string",
+          "description": ""
+        },
+        "status": {
+          "type": "string",
+          "description": "",
+          "enum": [
+            "draft",
+            "published",
+            "closed"
+          ],
+          "default": "AssignmentStatus.draft"
+        },
+        "createdTime": {
+          "type": "string",
+          "description": ""
+        },
+        "updatedTime": {
+          "type": "string",
+          "description": ""
+        }
+      }
+    },
+    "ResponseEntityAssignmentSubmission": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "",
+          "format": "int64"
+        },
+        "assignment": {
+          "$ref": "#/definitions/Assignment",
+          "description": ""
+        },
+        "student": {
+          "$ref": "#/definitions/User",
+          "description": ""
+        },
+        "grader": {
+          "$ref": "#/definitions/User",
+          "description": ""
+        },
+        "attemptNumber": {
+          "type": "integer",
+          "description": "",
+          "default": 1
+        },
+        "submittedTime": {
+          "type": "string",
+          "description": ""
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "",
+          "default": "public static final BigDecimal ZERO;"
+        },
+        "autoGradedScore": {
+          "type": "number",
+          "description": "",
+          "default": "public static final BigDecimal ZERO;"
+        },
+        "teacherFeedback": {
+          "type": "string",
+          "description": ""
+        },
+        "gradedTime": {
+          "type": "string",
+          "description": ""
+        },
+        "submissionData": {
+          "type": "string",
+          "description": ""
+        },
+        "hasQuestionSnapshot": {
+          "type": "boolean",
+          "description": "",
+          "default": false
+        },
+        "status": {
+          "type": "string",
+          "description": "",
+          "enum": [
+            "submitted",
+            "graded",
+            "returned"
+          ],
+          "default": "SubmissionStatus.submitted"
+        }
+      }
+    },
+    "AssignmentSubmission": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "",
+          "format": "int64"
+        },
+        "assignment": {
+          "$ref": "#/definitions/Assignment",
+          "description": ""
+        },
+        "student": {
+          "$ref": "#/definitions/User",
+          "description": ""
+        },
+        "grader": {
+          "$ref": "#/definitions/User",
+          "description": ""
+        },
+        "attemptNumber": {
+          "type": "integer",
+          "description": "",
+          "default": 1
+        },
+        "submittedTime": {
+          "type": "string",
+          "description": ""
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "",
+          "default": "public static final BigDecimal ZERO;"
+        },
+        "autoGradedScore": {
+          "type": "number",
+          "description": "",
+          "default": "public static final BigDecimal ZERO;"
+        },
+        "teacherFeedback": {
+          "type": "string",
+          "description": ""
+        },
+        "gradedTime": {
+          "type": "string",
+          "description": ""
+        },
+        "submissionData": {
+          "type": "string",
+          "description": ""
+        },
+        "hasQuestionSnapshot": {
+          "type": "boolean",
+          "description": "",
+          "default": false
+        },
+        "status": {
+          "type": "string",
+          "description": "",
+          "enum": [
+            "submitted",
+            "graded",
+            "returned"
+          ],
+          "default": "SubmissionStatus.submitted"
+        }
+      }
+    },
+    "ListAssignmentSubmission": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "",
+          "format": "int64"
+        },
+        "assignment": {
+          "$ref": "#/definitions/Assignment",
+          "description": ""
+        },
+        "student": {
+          "$ref": "#/definitions/User",
+          "description": ""
+        },
+        "grader": {
+          "$ref": "#/definitions/User",
+          "description": ""
+        },
+        "attemptNumber": {
+          "type": "integer",
+          "description": "",
+          "default": 1
+        },
+        "submittedTime": {
+          "type": "string",
+          "description": ""
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "",
+          "default": "public static final BigDecimal ZERO;"
+        },
+        "autoGradedScore": {
+          "type": "number",
+          "description": "",
+          "default": "public static final BigDecimal ZERO;"
+        },
+        "teacherFeedback": {
+          "type": "string",
+          "description": ""
+        },
+        "gradedTime": {
+          "type": "string",
+          "description": ""
+        },
+        "submissionData": {
+          "type": "string",
+          "description": ""
+        },
+        "hasQuestionSnapshot": {
+          "type": "boolean",
+          "description": "",
+          "default": false
+        },
+        "status": {
+          "type": "string",
+          "description": "",
+          "enum": [
+            "submitted",
+            "graded",
+            "returned"
+          ],
+          "default": "SubmissionStatus.submitted"
+        }
+      }
+    },
+    "ResponseEntityPageAssignmentSubmission": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AssignmentSubmission",
+            "description": "com.teach.teachingsys.entity.AssignmentSubmission"
+          },
+          "description": ""
+        },
+        "pageable": {
+          "$ref": "#/definitions/Pageable",
+          "description": ""
+        },
+        "total": {
+          "type": "integer",
+          "description": "",
+          "format": "int64"
+        },
+        "empty": {
+          "type": "boolean"
+        },
+        "number": {
+          "type": "integer"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "numberOfElements": {
+          "type": "integer"
+        },
+        "sort": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Sort",
+            "description": "org.springframework.data.domain.Sort"
+          }
+        },
+        "first": {
+          "type": "boolean"
+        },
+        "last": {
+          "type": "boolean"
+        },
+        "totalPages": {
+          "type": "integer"
+        },
+        "totalElements": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    }
+  },
+  "securityDefinitions": {},
+  "x-components": {
+    "responses": {}
+  }
+}

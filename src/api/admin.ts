@@ -16,8 +16,11 @@ import type {
 } from '@/types'
 
 // Users
-export async function getUsers(): Promise<ResponseEntityPageUser> {
-  const res = await request.get('/users')
+export async function getUsers(page?: number, size?: number): Promise<ResponseEntityPageUser> {
+  const params: any = {}
+  if (page !== undefined) params.page = page
+  if (size !== undefined) params.size = size
+  const res = await request.get('/users', { params })
   return res as ResponseEntityPageUser
 }
 

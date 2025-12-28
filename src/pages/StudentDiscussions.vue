@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Reading, CollectionTag, ChatDotRound, Search, EditPen, User } from '@element-plus/icons-vue'
 import { createComment, createPost, getCommentsByPostId, getMyEnrolledCourses, getPostsByCourseId } from '@/api/student'
 import type { Comment, Post, UserCourse } from '@/types'
 
@@ -23,11 +24,16 @@ const createVisible = ref(false)
 const createForm = reactive({ title: '', content: '', postType: 'discussion' as Post['postType'] })
 const creating = ref(false)
 
-const courseOptions = computed(() =>
-  myCourses.value
-    .map((x) => ({ id: x.course?.id, name: x.course?.courseName || '-' }))
-    .filter((x): x is { id: number; name: string } => typeof x.id === 'number'),
-)
+const courseOptions = computed(() => {
+  const list = myCourses.value
+    .map((x) => ({ 
+      id: x.course?.id, 
+      name: x.course?.courseName || '-',
+      cover: x.course?.coverImage
+    }))
+    .filter((x): x is { id: number; name: string; cover?: string } => typeof x.id === 'number')
+  return list
+})
 
 const visiblePosts = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
@@ -96,6 +102,13 @@ function getContentSnippet(text: any, maxLen = 60) {
   return s.length > maxLen ? `${s.slice(0, maxLen)}…` : s
 }
 
+function getCourseCover(courseId?: number) {
+  if (!courseId) return ''
+  // 尝试从已选课程中找到该课程的封面
+  const found = myCourses.value.find(c => c.course?.id === courseId)
+  return found?.course?.coverImage || ''
+}
+
 async function submitComment() {
   if (!activePost.value?.id) return
   const content = commentContent.value.trim()
@@ -144,42 +157,93 @@ onMounted(async () => {
 </script>
 
 <template>
-  <el-card style="border-radius:12px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-      <div style="font-size:16px;font-weight:600;color:#0f172a">讨论区</div>
-      <div style="display:flex;gap:10px;align-items:center">
-        <el-select v-model="selectedCourseId" placeholder="选择课程" style="width:260px" :loading="courseLoading" @change="loadPosts">
-          <el-option v-for="c in courseOptions" :key="c.id" :label="c.name" :value="c.id" />
-        </el-select>
-        <el-input v-model="keyword" placeholder="搜索帖子标题/内容" style="width:260px" clearable />
-        <el-button type="primary" @click="createVisible = true">发帖</el-button>
-        <el-button @click="loadPosts">刷新</el-button>
+  <div style="padding-bottom: 40px;">
+    <!-- 顶部课程导航 -->
+    <div class="course-nav-container">
+      <div class="course-nav-scroll">
+        <div 
+          v-for="c in courseOptions" 
+          :key="c.id" 
+          class="course-nav-item"
+          :class="{ active: selectedCourseId === c.id }"
+          @click="selectedCourseId = c.id; loadPosts()"
+        >
+          <div class="course-nav-cover">
+            <el-image :src="c.cover" fit="cover" style="width:100%;height:100%">
+              <template #error>
+                <div class="course-nav-placeholder">
+                  <el-icon><Reading /></el-icon>
+                </div>
+              </template>
+            </el-image>
+          </div>
+          <div class="course-nav-name">{{ c.name }}</div>
+        </div>
       </div>
     </div>
-  </el-card>
 
-  <el-card style="margin-top:16px;border-radius:12px" :loading="loading">
-    <el-table :data="visiblePosts" style="width:100%" @row-dblclick="openPost">
-      <el-table-column label="标题" min-width="240">
-        <template #default="{ row }">
-          <div style="display:flex;flex-direction:column;gap:4px">
-            <div style="font-weight:700;color:#0f172a">{{ row.title || '-' }}</div>
-            <div style="font-size:12px;color:#64748b" class="line-clamp">
-              {{ row.content || '' }}
+    <!-- 操作栏 -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:20px 0;">
+      <div style="font-size:20px;font-weight:700;color:#0f172a">
+        {{ courseOptions.find(c => c.id === selectedCourseId)?.name || '讨论区' }}
+      </div>
+      <div style="display:flex;gap:12px">
+        <el-input 
+          v-model="keyword" 
+          placeholder="搜索帖子..." 
+          style="width:240px" 
+          :prefix-icon="Search"
+          clearable 
+        />
+        <el-button type="primary" :icon="EditPen" round @click="createVisible = true">发布帖子</el-button>
+        <el-button round @click="loadPosts">刷新</el-button>
+      </div>
+    </div>
+
+    <!-- 瀑布流帖子列表 -->
+    <div v-loading="loading" class="post-grid">
+      <div 
+        v-for="post in visiblePosts" 
+        :key="post.id" 
+        class="post-card"
+        @click="openPost(post)"
+      >
+        <!-- 卡片封面（使用课程封面作为背景图） -->
+        <div class="post-card-cover">
+          <el-image :src="getCourseCover(post.course?.id)" fit="cover" style="width:100%;height:100%">
+            <template #error>
+              <div class="post-cover-placeholder">
+                <div class="post-cover-course-name">{{ post.course?.courseName }}</div>
+              </div>
+            </template>
+          </el-image>
+          <div class="post-type-badge">
+            <el-tag :type="post.postType === 'announcement' ? 'danger' : (post.postType === 'question' ? 'warning' : 'primary')" effect="dark" size="small" round>
+              {{ post.postType === 'announcement' ? '公告' : (post.postType === 'question' ? '提问' : '讨论') }}
+            </el-tag>
+          </div>
+        </div>
+
+        <div class="post-card-body">
+          <div class="post-card-title">{{ post.title }}</div>
+          <div class="post-card-preview">{{ getContentSnippet(post.content, 40) }}</div>
+          
+          <div class="post-card-footer">
+            <div class="post-author">
+              <el-avatar :size="20" :src="post.authorAvatar">{{ getUserInitial({ realName: post.authorName }) }}</el-avatar>
+              <span class="author-name">{{ post.authorName }}</span>
+            </div>
+            <div class="post-stats">
+              <el-icon><ChatDotRound /></el-icon>
+              <span>{{ post.replyCount || 0 }}</span>
             </div>
           </div>
-        </template>
-      </el-table-column>
-      <el-table-column prop="postType" label="类型" width="120" />
-      <el-table-column prop="authorName" label="作者" width="140" />
-      <el-table-column prop="createdTime" label="发布时间" width="200" />
-      <el-table-column label="操作" width="120" fixed="right">
-        <template #default="{ row }">
-          <el-button type="primary" link @click="openPost(row)">查看</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-  </el-card>
+        </div>
+      </div>
+    </div>
+
+    <el-empty v-if="!loading && !visiblePosts.length" description="暂无帖子，快来发布第一条吧" />
+  </div>
 
   <el-dialog v-model="createVisible" title="发布帖子" width="720px">
     <el-form label-width="70px">
@@ -207,12 +271,45 @@ onMounted(async () => {
 
   <el-drawer v-model="drawerVisible" size="55%" :with-header="false">
     <div style="display:flex;flex-direction:column;gap:12px;height:100%">
-      <el-card style="border-radius:12px">
-        <div style="font-size:18px;font-weight:800;color:#0f172a">{{ activePost?.title || '-' }}</div>
-        <div style="margin-top:6px;color:#64748b;font-size:12px">
-          {{ activePost?.authorName || '' }} · {{ activePost?.createdTime || '' }} · {{ activePost?.postType || '' }}
+      <el-card style="border-radius:12px;overflow:hidden;border:none;box-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1)">
+        <!-- 课程头部 Banner -->
+        <div v-if="activePost?.course" class="post-header-banner">
+          <div class="banner-content">
+             <div class="course-badge">
+               <el-image 
+                 :src="getCourseCover(activePost.course.id)" 
+                 class="course-icon" 
+                 fit="cover"
+               >
+                 <template #error>
+                   <div class="icon-placeholder">
+                     <el-icon><Reading /></el-icon>
+                   </div>
+                 </template>
+               </el-image>
+               <div class="course-text">
+                 <div class="course-label">来自课程</div>
+                 <div class="course-name">{{ activePost.course.courseName }}</div>
+               </div>
+             </div>
+             <div class="post-meta-badges">
+                <el-tag effect="dark" round :type="activePost.postType === 'announcement' ? 'danger' : (activePost.postType === 'question' ? 'warning' : 'primary')">
+                   {{ activePost.postType === 'announcement' ? '公告' : (activePost.postType === 'question' ? '提问' : '讨论') }}
+                </el-tag>
+             </div>
+          </div>
         </div>
-        <div style="margin-top:12px;color:#0f172a;line-height:1.8;white-space:pre-wrap">{{ activePost?.content || '' }}</div>
+
+        <div style="padding:20px">
+          <div style="font-size:20px;font-weight:800;color:#0f172a;line-height:1.4">{{ activePost?.title || '-' }}</div>
+          <div style="margin-top:12px;display:flex;align-items:center;gap:12px;font-size:13px;color:#64748b;padding-bottom:16px;border-bottom:1px solid #f1f5f9">
+            <el-avatar :size="24" style="background:#3b82f6;font-size:12px">{{ getUserInitial({ realName: activePost?.authorName }) }}</el-avatar>
+            <span style="font-weight:600;color:#334155">{{ activePost?.authorName || '匿名' }}</span>
+            <span style="color:#cbd5e1">|</span>
+            <span>发布于 {{ activePost?.createdTime }}</span>
+          </div>
+          <div style="margin-top:20px;color:#334155;line-height:1.8;font-size:15px;white-space:pre-wrap">{{ activePost?.content || '' }}</div>
+        </div>
       </el-card>
 
       <el-card style="border-radius:12px;flex:1;display:flex;flex-direction:column">
@@ -371,5 +468,250 @@ onMounted(async () => {
   color: #0f172a;
   white-space: pre-wrap;
   line-height: 1.8;
+}
+
+.post-header-banner {
+  background: linear-gradient(to right, #f8fafc, #f1f5f9);
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.banner-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.course-badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.course-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.1);
+  background: #fff;
+}
+
+.icon-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e8f0;
+  color: #64748b;
+  font-size: 24px;
+}
+
+.course-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.course-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.course-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* 课程导航样式 */
+.course-nav-container {
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.course-nav-scroll {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 4px 0;
+  scrollbar-width: none; /* Firefox */
+}
+.course-nav-scroll::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
+}
+
+.course-nav-item {
+  flex-shrink: 0;
+  width: 120px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  transition: transform 0.2s;
+}
+.course-nav-item:hover {
+  transform: translateY(-2px);
+}
+.course-nav-item.active .course-nav-cover {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+.course-nav-item.active .course-nav-name {
+  color: #3b82f6;
+  font-weight: 700;
+}
+
+.course-nav-cover {
+  width: 120px;
+  height: 80px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  transition: all 0.2s;
+}
+
+.course-nav-placeholder {
+  width: 100%;
+  height: 100%;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #cbd5e1;
+  font-size: 24px;
+}
+
+.course-nav-name {
+  font-size: 13px;
+  color: #64748b;
+  text-align: center;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.2s;
+}
+
+/* 瀑布流 Grid 样式 */
+.post-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.post-card {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  border: 1px solid #f1f5f9;
+  display: flex;
+  flex-direction: column;
+}
+
+.post-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+}
+
+.post-card-cover {
+  height: 140px;
+  position: relative;
+  background: #f8fafc;
+}
+
+.post-cover-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+  padding: 20px;
+}
+.post-cover-course-name {
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+  font-size: 14px;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.post-type-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.post-card-body {
+  padding: 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.post-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.4;
+  margin-bottom: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.post-card-preview {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.5;
+  margin-bottom: 12px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+}
+
+.post-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.post-author {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.author-name {
+  font-size: 12px;
+  color: #64748b;
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.post-stats {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #94a3b8;
 }
 </style>

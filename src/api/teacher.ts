@@ -24,9 +24,15 @@ export async function getAssignmentSubmissions(assignmentId: number): Promise<As
   return Array.isArray(res) ? (res as AssignmentSubmission[]) : []
 }
 
-export async function gradeSubmission(submissionId: number, body: { score: number; feedback: string }): Promise<AssignmentSubmission> {
+export async function getSubmissionDetail(submissionId: number): Promise<any> {
+  const res = await request.get(`/assignment-submissions/business/${submissionId}/detail`)
+  return res
+}
+
+export async function gradeSubmission(submissionId: number, body: { score?: number; totalScore?: number; feedback: string; autoGradedScore?: number }): Promise<AssignmentSubmission> {
   // 评分通常是 PUT 或 POST 更新状态
-  const res = await request.put(`/assignment-submissions/${submissionId}`, body)
+  // 根据文档，路径是 /assignment-submissions/business/{submissionId}/grade
+  const res = await request.post(`/assignment-submissions/business/${submissionId}/grade`, body)
   return res as AssignmentSubmission
 }
 

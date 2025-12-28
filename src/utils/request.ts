@@ -3,6 +3,7 @@ import axios from 'axios'
 const request = axios.create({
   baseURL: '/api',
   headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
 })
 
 request.interceptors.request.use((config) => {
@@ -33,4 +34,3 @@ request.interceptors.response.use(
 )
 
 export default request
-

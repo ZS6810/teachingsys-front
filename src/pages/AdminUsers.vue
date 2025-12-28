@@ -9,6 +9,10 @@ const users = ref<User[]>([])
 const roleMap = ref<Record<number, Role>>({})
 const userRoleMap = ref<Record<number, UserRole[]>>({})
 
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(0)
+
 const keyword = ref('')
 const filterType = ref<'student' | 'teacher' | 'admin' | ''>('')
 const filterStatus = ref<'active' | 'inactive' | 'pending' | ''>('')
@@ -19,17 +23,6 @@ const isEdit = ref(false)
 
 const roles = ref<Role[]>([])
 
-const visibleUsers = computed(() => {
-  return users.value
-    .filter((u) => (filterType.value ? u.userType === filterType.value : true))
-    .filter((u) => (filterStatus.value ? u.status === filterStatus.value : true))
-    .filter((u) => {
-      const kw = keyword.value.trim()
-      if (!kw) return true
-      return (u.username || '').includes(kw) || (u.realName || '').includes(kw) || (u.email || '').includes(kw)
-    })
-})
-
 async function loadRoles() {
   const res = await getRoles()
   roles.value = res.content || []
@@ -39,8 +32,10 @@ async function loadRoles() {
 async function loadUsers() {
   loading.value = true
   try {
-    const res = await getUsers()
+    const res = await getUsers(currentPage.value - 1, pageSize.value)
     users.value = res.content || []
+    // 优先使用 totalElements (总记录数)，如果后端未返回则回退到 numberOfElements (当前页记录数)
+    total.value = res.totalElements ?? res.numberOfElements ?? 0
     for (const u of users.value) {
       if (!u.id) continue
       userRoleMap.value[u.id] = await getUserRolesByUserId(u.id)
@@ -50,6 +45,17 @@ async function loadUsers() {
   } finally {
     loading.value = false
   }
+}
+
+function handleSizeChange(val: number) {
+  pageSize.value = val
+  currentPage.value = 1
+  loadUsers()
+}
+
+function handleCurrentChange(val: number) {
+  currentPage.value = val
+  loadUsers()
 }
 
 function openCreate() {
@@ -141,7 +147,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <el-table :data="visibleUsers" style="width:100%" empty-text="暂无数据">
+    <el-table :data="users" style="width:100%" empty-text="暂无数据">
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="username" label="用户名" min-width="160" />
       <el-table-column prop="realName" label="姓名" min-width="140" />
@@ -172,6 +178,18 @@ onMounted(async () => {
         </template>
       </el-table-column>
     </el-table>
+
+    <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next, jumper"
+        :total="total"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </div>
   </el-card>
 
   <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑用户' : '新增用户'" width="560px" destroy-on-close>
@@ -209,4 +227,3 @@ onMounted(async () => {
     </el-form>
   </el-dialog>
 </template>
-

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Reading, CollectionTag } from '@element-plus/icons-vue'
 import { createComment, createPost, getCommentsByPostId, getPostsByCourseId } from '@/api/student'
 import { getCoursesByTeacherId } from '@/api/api'
 import { deletePost, updatePost } from '@/api/teacher'
@@ -99,6 +100,12 @@ function getContentSnippet(text: any, maxLen = 60) {
   const s = String(text || '').trim()
   if (!s) return ''
   return s.length > maxLen ? `${s.slice(0, maxLen)}…` : s
+}
+
+function getCourseCover(courseId?: number) {
+  if (!courseId) return ''
+  const c = myCourses.value.find(x => x.id === courseId)
+  return c?.coverImage || ''
 }
 
 async function submitComment() {
@@ -202,8 +209,18 @@ onMounted(async () => {
       </el-table-column>
       <el-table-column prop="postType" label="类型" width="100">
          <template #default="{row}">
-             <el-tag>{{ row.postType }}</el-tag>
+             <el-tag :type="row.postType === 'announcement' ? 'danger' : (row.postType === 'question' ? 'warning' : 'primary')" size="small" effect="light" round>
+                 {{ row.postType === 'announcement' ? '公告' : (row.postType === 'question' ? '提问' : '讨论') }}
+             </el-tag>
          </template>
+      </el-table-column>
+      <el-table-column prop="course.courseName" label="课程" width="180" show-overflow-tooltip>
+          <template #default="{ row }">
+             <div style="display:flex;align-items:center;gap:6px">
+                <el-icon color="#94a3b8"><CollectionTag /></el-icon>
+                <span style="color:#475569;font-weight:500">{{ row.course?.courseName }}</span>
+             </div>
+          </template>
       </el-table-column>
       <el-table-column prop="authorName" label="作者" width="120" />
       <el-table-column prop="createdTime" label="发布时间" width="180" />
@@ -243,15 +260,43 @@ onMounted(async () => {
 
   <el-drawer v-model="drawerVisible" size="55%" :with-header="false">
     <div style="display:flex;flex-direction:column;gap:12px;height:100%">
-      <el-card style="border-radius:12px">
-        <div style="font-size:18px;font-weight:800;color:#0f172a">{{ activePost?.title || '-' }}</div>
-        <div style="display:flex;gap:8px;margin-top:8px;font-size:13px;color:#64748b">
-          <span>{{ activePost?.authorName || 'Unknown' }}</span>
-          <span>·</span>
-          <span>{{ activePost?.createdTime }}</span>
+      <el-card style="border-radius:12px;overflow:hidden;border:none;box-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1)">
+        <!-- 课程头部 Banner -->
+        <div v-if="activePost?.course" class="post-header-banner">
+          <div class="banner-content">
+             <div class="course-badge">
+               <el-image 
+                 :src="getCourseCover(activePost.course.id)" 
+                 class="course-icon" 
+                 fit="cover"
+               >
+                 <template #error>
+                   <div class="icon-placeholder">
+                     <el-icon><Reading /></el-icon>
+                   </div>
+                 </template>
+               </el-image>
+               <div class="course-text">
+                 <div class="course-label">讨论区所属课程</div>
+                 <div class="course-name">{{ activePost.course.courseName }}</div>
+               </div>
+             </div>
+             <div class="post-meta-badges">
+                <el-tag effect="dark" round :type="activePost.postType === 'announcement' ? 'danger' : (activePost.postType === 'question' ? 'warning' : 'primary')">
+                   {{ activePost.postType === 'announcement' ? '公告' : (activePost.postType === 'question' ? '提问' : '讨论') }}
+                </el-tag>
+             </div>
+          </div>
         </div>
-        <div style="margin-top:16px;font-size:15px;line-height:1.6;color:#334155;white-space:pre-wrap">
-          {{ activePost?.content }}
+
+        <div style="padding:20px">
+          <div style="font-size:20px;font-weight:800;color:#0f172a;line-height:1.4">{{ activePost?.title || '-' }}</div>
+          <div style="margin-top:12px;display:flex;align-items:center;gap:12px;font-size:13px;color:#64748b;padding-bottom:16px;border-bottom:1px solid #f1f5f9">
+            <span style="font-weight:600;color:#334155">{{ activePost?.authorName || 'Unknown' }}</span>
+            <span style="color:#cbd5e1">|</span>
+            <span>发布于 {{ activePost?.createdTime }}</span>
+          </div>
+          <div style="margin-top:20px;font-size:15px;line-height:1.6;color:#334155;white-space:pre-wrap">{{ activePost?.content }}</div>
         </div>
       </el-card>
 
@@ -359,5 +404,62 @@ onMounted(async () => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.post-header-banner {
+  background: linear-gradient(to right, #f8fafc, #f1f5f9);
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.banner-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.course-badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.course-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.1);
+  background: #fff;
+}
+
+.icon-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e8f0;
+  color: #64748b;
+  font-size: 24px;
+}
+
+.course-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.course-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.course-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
 }
 </style>

@@ -4,7 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getAssignmentBanksByAssignmentId } from '@/api/assignmentBank'
 import { submitAssignment } from '@/api/student'
-import type { ListAssignmentBank } from '@/types'
+import { getChoiceQuestionByQuestionId } from '@/api/question'
+import type { ListAssignmentBank, ChoiceQuestion } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
@@ -110,12 +111,26 @@ async function submit() {
     // 构造提交内容，将答案序列化为 JSON
     const content = JSON.stringify(answers.value)
     
-    await submitAssignment(assignmentId, { content })
+    // Retry logic
+    let retries = 3
+    let success = false
+    while (retries > 0 && !success) {
+      try {
+        await submitAssignment(assignmentId, { content })
+        success = true
+      } catch (e) {
+        retries--
+        if (retries === 0) throw e
+        console.warn(`Submission failed, retrying... (${retries} attempts left)`)
+        await new Promise(resolve => setTimeout(resolve, 1000))
+      }
+    }
+
     ElMessage.success('提交成功')
     router.push('/student/assignments')
   } catch (e: any) {
     if (e !== 'cancel') {
-      ElMessage.error(e?.message || '提交失败')
+      ElMessage.error(e?.message || '提交失败，请重试')
     }
   } finally {
     submitting.value = false

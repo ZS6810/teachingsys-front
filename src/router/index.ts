@@ -36,6 +36,7 @@ const router = createRouter({
         { path: 'courses/:id/content', component: () => import('@/pages/TeacherCourseContent.vue'), meta: { title: '内容管理' } },
         { path: 'assignments', component: () => import('@/pages/TeacherAssignments.vue'), meta: { title: '作业与考试' } },
         { path: 'assignments/publish', component: () => import('@/pages/TeacherAssignmentPublish.vue'), meta: { title: '发布作业' } },
+        { path: 'assignments/:id/grading', component: () => import('@/pages/TeacherAssignmentGrading.vue'), meta: { title: '作业评分' } },
         { path: 'students', component: () => import('@/pages/TeacherStudents.vue'), meta: { title: '学生管理' } },
         { path: 'discussions', component: () => import('@/pages/TeacherDiscussions.vue'), meta: { title: '讨论区' } },
       ],

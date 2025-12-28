@@ -177,6 +177,7 @@ onMounted(loadCourses)
       <el-table-column prop="deadline" label="截止时间" width="180" />
       <el-table-column label="操作" width="280" fixed="right">
         <template #default="{ row }">
+          <el-button link type="primary" @click="router.push(`/teacher/assignments/${row.id}/grading`)">评分</el-button>
           <el-button link type="primary" @click="openQuestions(row)">题目管理</el-button>
           <el-button link type="primary" @click="openDialog(row)">编辑</el-button>
           <el-button link type="danger" @click="removeAssignment(row.id)">删除</el-button>
