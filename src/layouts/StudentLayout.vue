@@ -59,6 +59,7 @@ function go(path: string) {
         <el-menu-item index="/student/assignments">作业与考试</el-menu-item>
         <el-menu-item index="/student/discussions">讨论区</el-menu-item>
         <el-menu-item index="/student/progress">学习进度</el-menu-item>
+        <el-menu-item index="/student/recommendations">猜你喜欢</el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>

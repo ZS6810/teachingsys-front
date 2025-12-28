@@ -22,6 +22,7 @@ const router = createRouter({
         { path: 'assignments/:id/take', component: () => import('@/pages/StudentAssignmentTake.vue'), meta: { title: '进行作业' } },
         { path: 'discussions', component: () => import('@/pages/StudentDiscussions.vue'), meta: { title: '讨论区' } },
         { path: 'progress', component: () => import('@/pages/StudentProgress.vue'), meta: { title: '学习进度' } },
+        { path: 'recommendations', component: () => import('@/pages/StudentRecommendations.vue'), meta: { title: '猜你喜欢' } },
       ],
     },
     {

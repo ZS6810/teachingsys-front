@@ -392,3 +392,10 @@ export type ResponseEntityApiResponseListLearningProgress = ApiResponse<Learning
 export type ResponseEntityApiResponseAssignmentSubmission = ApiResponse<AssignmentSubmission>
 export type ResponseEntityApiResponseListAssignmentSubmission = ApiResponse<AssignmentSubmission[]>
 
+export interface GraphCourseRecommendationDto {
+  id: number
+  name: string
+  frequency: number
+}
+
+

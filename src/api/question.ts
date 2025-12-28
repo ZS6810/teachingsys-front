@@ -16,3 +16,7 @@ export async function getChoiceQuestionByQuestionId(questionId: number): Promise
   const res = await request.get(`/choice-questions/question/${questionId}`)
   return res as ChoiceQuestion
 }
+
+export async function importQuestions(body: { courseId?: number; assignmentId?: number; questions: any[] }): Promise<any> {
+  return await request.post('/questions/import', body)
+}
