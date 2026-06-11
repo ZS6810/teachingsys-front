@@ -2,7 +2,7 @@
 
 This template should help get you started developing with Vue 3 in Vite.
 # LICENSE
-本代码仅限查看，禁止复制、克隆、下载、分发。
+
 ## Recommended IDE Setup
 
 [VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
